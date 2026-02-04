@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Reader</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400;1,7..72,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <!-- Landing: URL input -->
+  <div id="landing" class="landing">
+    <div class="landing-inner">
+      <h1 class="landing-title">Web Reader</h1>
+      <p class="landing-subtitle">Read markdown books hosted on GitHub</p>
+      <form id="repo-form" class="repo-form">
+        <input
+          type="url"
+          id="repo-url"
+          class="repo-input"
+          placeholder="https://github.com/owner/repo/tree/branch/path/to/book"
+          required
+        />
+        <button type="submit" class="repo-submit">Open Book</button>
+      </form>
+      <details class="token-details">
+        <summary>Private repository?</summary>
+        <div class="token-inner">
+          <label for="gh-token">GitHub Personal Access Token</label>
+          <input
+            type="password"
+            id="gh-token"
+            class="token-input"
+            placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          />
+          <p class="token-hint">Stored in your browser only. Needs <code>repo</code> scope for private repos.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- Reader: main reading view -->
+  <div id="reader" class="reader hidden">
+    <header class="reader-header">
+      <button id="btn-toc" class="header-btn" title="Table of Contents" aria-label="Table of Contents">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <line x1="3" y1="5" x2="17" y2="5"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="15" x2="17" y2="15"/>
+        </svg>
+      </button>
+      <span id="book-title" class="book-title"></span>
+      <div class="header-right">
+        <button id="btn-theme" class="header-btn" title="Toggle theme" aria-label="Toggle theme">
+          <svg id="icon-sun" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="10" cy="10" r="4"/><line x1="10" y1="1" x2="10" y2="3"/><line x1="10" y1="17" x2="10" y2="19"/><line x1="1" y1="10" x2="3" y2="10"/><line x1="17" y1="10" x2="19" y2="10"/><line x1="3.5" y1="3.5" x2="5" y2="5"/><line x1="15" y1="15" x2="16.5" y2="16.5"/><line x1="3.5" y1="16.5" x2="5" y2="15"/><line x1="15" y1="5" x2="16.5" y2="3.5"/>
+          </svg>
+          <svg id="icon-moon" class="hidden" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M17 11A7 7 0 1 1 9 3a5.5 5.5 0 0 0 8 8z"/>
+          </svg>
+        </button>
+        <button id="btn-close" class="header-btn" title="Close book" aria-label="Close book">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+            <line x1="5" y1="5" x2="15" y2="15"/><line x1="15" y1="5" x2="5" y2="15"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- TOC sidebar -->
+    <nav id="toc-panel" class="toc-panel hidden">
+      <div class="toc-header">
+        <span>Table of Contents</span>
+        <button id="btn-toc-close" class="header-btn" aria-label="Close table of contents">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+            <line x1="5" y1="5" x2="15" y2="15"/><line x1="15" y1="5" x2="5" y2="15"/>
+          </svg>
+        </button>
+      </div>
+      <ol id="toc-list" class="toc-list"></ol>
+    </nav>
+    <div id="toc-overlay" class="toc-overlay hidden"></div>
+
+    <!-- Chapter content -->
+    <main id="chapter-content" class="chapter-content">
+      <div class="chapter-loading">Loading...</div>
+    </main>
+
+    <!-- Navigation footer -->
+    <footer class="reader-footer">
+      <button id="btn-prev" class="nav-btn" disabled>← Previous</button>
+      <span id="chapter-progress" class="chapter-progress"></span>
+      <button id="btn-next" class="nav-btn" disabled>Next →</button>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
