@@ -1,8 +1,10 @@
 /** Entry point: URL handling, app initialization. */
 
 import { initTheme } from './theme';
-import { parseGitHubUrl, fetchFile } from './github';
+import { parseGitHubUrl, fetchFile, listDirectory } from './github';
+import type { RepoInfo } from './github';
 import { parseReadingOrder } from './parser';
+import type { Chapter } from './parser';
 import { initReader } from './reader';
 
 const TOKEN_KEY = 'web-reader-gh-token';
@@ -24,6 +26,52 @@ function clearError(): void {
   document.querySelector('.landing-error')?.remove();
 }
 
+/**
+ * Handle a single .md file (blob URL).
+ * Creates a one-chapter book from the file.
+ */
+function openSingleFile(info: RepoInfo): Chapter[] {
+  // info.path is the full path to the .md file
+  const filename = info.path.split('/').pop() || info.path;
+  const title = filename.replace(/\.md$/, '').replace(/[_-]/g, ' ');
+
+  return [{ index: 0, title, filename }];
+}
+
+/**
+ * Handle a directory (tree URL).
+ * Tries READING_ORDER.md first; falls back to listing .md files in the directory.
+ */
+async function openDirectory(info: RepoInfo, token?: string): Promise<Chapter[]> {
+  // Try READING_ORDER.md first
+  try {
+    const readingOrderMd = await fetchFile(info, 'READING_ORDER.md', token);
+    return parseReadingOrder(readingOrderMd);
+  } catch {
+    // No READING_ORDER.md — fall back to directory listing
+  }
+
+  // List directory and collect .md files
+  const entries = await listDirectory(info, token);
+  const mdFiles = entries
+    .filter((e) => e.type === 'file' && e.name.endsWith('.md'))
+    .map((e) => e.name)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+  if (mdFiles.length === 0) {
+    throw new Error(
+      'No markdown files found in this directory. ' +
+      'Point to a folder containing .md files or use a direct /blob/ link to a file.'
+    );
+  }
+
+  return mdFiles.map((filename, index) => ({
+    index,
+    title: filename.replace(/\.md$/, '').replace(/[_-]/g, ' '),
+    filename,
+  }));
+}
+
 async function openBook(repoUrl: string, token?: string): Promise<void> {
   clearError();
 
@@ -37,7 +85,7 @@ async function openBook(repoUrl: string, token?: string): Promise<void> {
   submitBtn.textContent = 'Loading...';
 
   // Parse URL (async — resolves branch names with slashes via API when token present)
-  let info;
+  let info: RepoInfo;
   try {
     info = await parseGitHubUrl(repoUrl, token);
   } catch (err) {
@@ -48,11 +96,15 @@ async function openBook(repoUrl: string, token?: string): Promise<void> {
   }
 
   try {
-    // Fetch READING_ORDER.md
-    const readingOrderMd = await fetchFile(info, 'READING_ORDER.md', token || undefined);
+    let chapters: Chapter[];
 
-    // Parse chapters
-    const chapters = parseReadingOrder(readingOrderMd);
+    if (info.type === 'blob') {
+      // Single file URL
+      chapters = openSingleFile(info);
+    } else {
+      // Directory URL — try READING_ORDER, then directory listing
+      chapters = await openDirectory(info, token);
+    }
 
     // Update URL with repo param
     const params = new URLSearchParams(window.location.search);
@@ -73,14 +125,11 @@ function init(): void {
   // Initialize theme
   initTheme();
 
-  // Restore saved token
+  // Restore saved token (but keep the section closed)
   const savedToken = localStorage.getItem(TOKEN_KEY);
   const tokenInput = document.getElementById('gh-token') as HTMLInputElement;
   if (savedToken) {
     tokenInput.value = savedToken;
-    // Auto-expand the token section if a token is saved
-    const details = document.querySelector('.token-details') as HTMLDetailsElement;
-    if (details) details.open = true;
   }
 
   // Form submission

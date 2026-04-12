@@ -2,7 +2,7 @@
 
 import { marked } from 'marked';
 import type { RepoInfo } from './github';
-import { fetchFile } from './github';
+import { fetchFile, fetchFileByPath } from './github';
 import type { Chapter } from './parser';
 
 interface ReaderState {
@@ -90,7 +90,13 @@ async function renderChapter(index: number): Promise<void> {
   elContent.innerHTML = '<div class="chapter-loading">Loading chapter...</div>';
 
   try {
-    const markdown = await fetchFile(state.info, chapter.filename, state.token);
+    let markdown: string;
+    if (state.info.type === 'blob') {
+      // Single file mode: info.path is the full file path
+      markdown = await fetchFileByPath(state.info, state.info.path, state.token);
+    } else {
+      markdown = await fetchFile(state.info, chapter.filename, state.token);
+    }
     const html = await marked.parse(markdown);
     state.cache.set(chapter.filename, html);
     // Ensure we're still on the same chapter (user might have navigated during fetch)
@@ -180,6 +186,14 @@ export function initReader(
 
   // Set book title from repo name
   elTitle.textContent = info.repo.replace(/[_-]/g, ' ');
+
+  // Hide navigation footer for single-chapter books
+  const footer = document.querySelector('.reader-footer') as HTMLElement;
+  if (chapters.length <= 1) {
+    footer.classList.add('hidden');
+  } else {
+    footer.classList.remove('hidden');
+  }
 
   // Build table of contents
   buildTOC();
